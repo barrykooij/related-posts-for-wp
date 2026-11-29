@@ -303,6 +303,67 @@ final class QueueTest extends TestCase {
 		$this->assertSame( Job::DONE, $queue->job()->status );
 	}
 
+	public function test_an_update_goes_on_with_the_steps_its_planner_plans_now(): void {
+		// Premium 3.0 planned the update of free 3.1 as a full read; premium 3.1, updated while it ran, plans its scope.
+		$read  = new StepTask( 'refresh_words:post' );
+		$weigh = new StepTask( 'weigh_words' );
+		$link  = new StepTask( 'relink_posts:post' );
+
+		$before = new Queue( new FixedPlanner( [ $read, new StepTask( 'weigh_words' ), new StepTask( 'relink_posts:post' ) ] ) );
+		$job    = $before->start(
+			[
+				'update' => true,
+				'scope'  => 'weigh',
+			]
+		);
+		$this->assertInstanceOf( Job::class, $job );
+		$before->run( $job->id );
+		$this->assertTrue( $read->ran );
+		$this->assertSame( 1, $before->job()->current );
+
+		$after = new Queue( new FixedPlanner( [ $weigh, $link ] ) );
+		$after->run( $job->id );
+		$after->run( $job->id );
+
+		$this->assertSame( Job::DONE, $after->job()->status );
+		$this->assertSame( $job->id, $after->job()->id );
+		$this->assertSame( [ 'weigh_words', 'relink_posts:post' ], array_column( $after->job()->steps, 'id' ) );
+		$this->assertSame( $job->request['generation'], $after->job()->request['generation'], 'The tasks go on by the same generation.' );
+		$this->assertTrue( $weigh->ran );
+		$this->assertTrue( $link->ran );
+	}
+
+	public function test_an_update_that_stopped_because_its_steps_changed_resumes_with_the_steps_planned_now(): void {
+		// What 3.1.0-rc.1 left behind: the update failed on the changed steps, and Resume failed again on them.
+		$before = new Queue( new FixedPlanner( [ new StepTask( 'refresh_words:post' ), new StepTask( 'weigh_words' ), new StepTask( 'relink_posts:post' ) ] ) );
+		$job    = $before->start( [ 'update' => true ] );
+		$this->assertInstanceOf( Job::class, $job );
+		$job->end( Job::FAILED, 'The steps of the installation changed while it ran. Please start it again.' );
+		( new JobStore() )->save( $job );
+
+		$link  = new StepTask( 'relink_posts:post' );
+		$after = new Queue( new FixedPlanner( [ new StepTask( 'weigh_words' ), $link ] ) );
+		$this->assertInstanceOf( Job::class, $after->retry() );
+		$after->run( $job->id );
+		$after->run( $job->id );
+
+		$this->assertSame( Job::DONE, $after->job()->status );
+		$this->assertNull( $after->job()->error );
+		$this->assertTrue( $link->ran );
+	}
+
+	public function test_an_installation_whose_steps_changed_stops(): void {
+		$before = new Queue( new FixedPlanner( [ new StepTask( 'cache_words' ), new StepTask( 'link_posts' ) ] ) );
+		$job    = $before->start( [] );
+		$this->assertInstanceOf( Job::class, $job );
+
+		$after = new Queue( new FixedPlanner( [ new StepTask( 'reset' ), new StepTask( 'cache_words' ), new StepTask( 'link_posts' ) ] ) );
+		$after->run( $job->id );
+
+		$this->assertSame( Job::FAILED, $after->job()->status );
+		$this->assertSame( 'The steps of the installation changed while it ran. Please start it again.', $after->job()->error );
+	}
+
 	public function test_a_finished_job_can_not_be_retried(): void {
 		$job = $this->queue->start( [ 'skip_linking' => true ] );
 		$this->assertInstanceOf( Job::class, $job );
@@ -481,6 +542,73 @@ final class FixedPlanner implements InstallPlanner {
 	 */
 	public function plan( array $request ): array {
 		return $this->tasks;
+	}
+}
+
+/**
+ * A task of one step that remembers it ran.
+ */
+final class StepTask implements InstallTask {
+
+	/**
+	 * Whether it ran.
+	 *
+	 * @var bool
+	 */
+	public bool $ran = false;
+
+	/**
+	 * The ID.
+	 *
+	 * @var string
+	 */
+	private string $id;
+
+	/**
+	 * Set up the task.
+	 *
+	 * @param string $id The ID.
+	 */
+	public function __construct( string $id ) {
+		$this->id = $id;
+	}
+
+	/**
+	 * The ID.
+	 *
+	 * @return string
+	 */
+	public function id(): string {
+		return $this->id;
+	}
+
+	/**
+	 * The name.
+	 *
+	 * @return string
+	 */
+	public function label(): string {
+		return $this->id;
+	}
+
+	/**
+	 * One step until it ran.
+	 *
+	 * @return int
+	 */
+	public function remaining(): int {
+		return $this->ran ? 0 : 1;
+	}
+
+	/**
+	 * Run.
+	 *
+	 * @return bool
+	 */
+	public function run_batch(): bool {
+		$this->ran = true;
+
+		return true;
 	}
 }
 

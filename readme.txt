@@ -137,6 +137,7 @@ On the first request after the update, the links move to the new tables. Then ev
 * Fix: Related posts you added by hand to a post that stops being published stay, hidden while it isn't published, and show again in their place when it is. 3.0 removed them. A hidden related post takes no place, so the post still shows its number of related posts.
 * Fix: Deleting a post for good, also from the trash, with WP-CLI or by another plugin, removes its links, and the posts that showed it get a new related post. 3.0 kept those links, which pointed at nothing and left an empty place. The update removes the links that already point at nothing.
 * Fix: With WPML, the screen to add related posts keeps the language when it goes back to the editor, and in its cancel link, its search and its Link Post links.
+* Fix: The update of your related posts goes on when Premium is updated or activated while it runs. It stopped with "The steps of the installation changed while it ran", and resuming it stopped again.
 
 = 3.0.1: October 20, 2026 =
 * Security: Fixed an exposure of post titles that could be abused by users with the Contributor role or higher: linking a draft, pending, scheduled, private or trashed post of another user to a post of their own showed its title in the Related Posts meta box. The screen to add related posts now only links posts the user can read, and the meta box leaves out related posts the user can't read, also those linked before this fix.
