@@ -9,6 +9,7 @@ namespace LV2\WordPress\RelatedPostsForWP\Install\Jobs;
 
 use LV2\WordPress\RelatedPostsForWP\Contracts\InstallPlanner;
 use LV2\WordPress\RelatedPostsForWP\Database\Schema;
+use LV2\WordPress\RelatedPostsForWP\Install\Update;
 use LV2\WordPress\RelatedPostsForWP\Links\PostState;
 use LV2\WordPress\RelatedPostsForWP\Main;
 
@@ -324,7 +325,15 @@ class Queue {
 		$deadline = microtime( true ) + $this->time_budget();
 
 		try {
-			$tasks = $this->planner->plan( $job->request );
+			$tasks = array_values( $this->planner->plan( $job->request ) );
+
+			// The planner can plan other steps than when the job started, for example when premium was updated or
+			// activated while the update ran: premium 3.0 plans every update as a full read, 3.1 by its scope. Every task
+			// of the update goes on by the job's generation, so the update takes the steps planned now and goes on.
+			if ( ! $job->follows( $tasks ) && Update::is_update( $job ) ) {
+				$job->replan( $tasks );
+				$this->store->save( $job );
+			}
 
 			while ( ! $job->is_complete() ) {
 				$task = $tasks[ $job->current ] ?? null;

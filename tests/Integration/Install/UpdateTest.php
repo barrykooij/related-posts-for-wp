@@ -8,6 +8,7 @@
 namespace LV2\WordPress\RelatedPostsForWP\Tests\Integration\Install;
 
 use LV2\WordPress\RelatedPostsForWP\Admin\Settings\Page as SettingsPage;
+use LV2\WordPress\RelatedPostsForWP\Contracts\InstallPlanner;
 use LV2\WordPress\RelatedPostsForWP\Database\Migrations;
 use LV2\WordPress\RelatedPostsForWP\Database\Migrator;
 use LV2\WordPress\RelatedPostsForWP\Database\Schema;
@@ -335,6 +336,94 @@ final class UpdateTest extends TestCase {
 			remove_filter( 'wp_redirect', [ self::class, 'throw_on_redirect' ] );
 			unset( $_REQUEST['_wpnonce'] );
 		}
+	}
+
+	public function test_an_update_planned_as_a_full_read_goes_on_with_the_steps_of_its_scope_when_the_planner_changes(): void {
+		$links  = new LinkRepository();
+		$manual = $links->add( $this->posts['bread'], $this->posts['garden'] );
+		$before = $this->link_counts();
+
+		// The amount counts the link added by hand: with three, bread keeps both automatic links next to it.
+		update_option(
+			'rp4wp',
+			[
+				'automatic_linking'             => 0,
+				'automatic_linking_post_amount' => 3,
+			]
+		);
+
+		// Premium 3.0 plans every update as a full read; premium 3.1, updated while it runs, plans the scope.
+		$read_planner = new class() implements InstallPlanner {
+
+			/**
+			 * No arguments.
+			 *
+			 * @return array<string, array<string, mixed>>
+			 */
+			public function args(): array {
+				return [];
+			}
+
+			/**
+			 * Installed.
+			 *
+			 * @return bool
+			 */
+			public function is_installed(): bool {
+				return true;
+			}
+
+			/**
+			 * The tasks of a full read, whatever the scope.
+			 *
+			 * @param array<string, mixed> $request The request.
+			 *
+			 * @return \LV2\WordPress\RelatedPostsForWP\Contracts\InstallTask[]
+			 */
+			public function plan( array $request ): array {
+				return ( new Planner() )->plan( array_merge( $request, [ 'scope' => 'read' ] ) );
+			}
+		};
+
+		$old = new Queue( $read_planner );
+		$job = $old->start(
+			[
+				'update'   => true,
+				'scope'    => 'weigh',
+				'versions' => [ '3.1.0' ],
+			]
+		);
+		$this->assertInstanceOf( Job::class, $job );
+		$generation = (int) $job->request['generation'];
+
+		// Part of the reading.
+		$old->run( $job->id );
+		$this->assertSame( [ 'reindex_words', 'weigh_words', 'relink_posts' ], array_column( $old->job()->steps, 'id' ) );
+		$this->assertSame( 0, $old->job()->current );
+
+		for ( $i = 0; $i < 50; $i++ ) {
+			if ( ! $this->queue->job()->is_running() ) {
+				break;
+			}
+
+			do_action( Queue::HOOK, $job->id );
+
+			foreach ( $this->link_counts() as $post_id => $count ) {
+				$this->assertGreaterThanOrEqual( $before[ $post_id ], $count, "Post {$post_id} showed fewer related posts during the update." );
+			}
+		}
+
+		$this->assertSame( Job::DONE, $this->queue->job()->status );
+		$this->assertSame( $job->id, $this->queue->job()->id );
+		$this->assertSame( [ 'weigh_words', 'relink_posts' ], array_column( $this->queue->job()->steps, 'id' ) );
+
+		foreach ( $this->posts as $name => $post_id ) {
+			if ( 'unlinked' !== $name ) {
+				$this->assertGreaterThanOrEqual( $generation, PostState::linked_at( $post_id ), "{$name} was linked again." );
+			}
+		}
+
+		$this->assertNotNull( $links->find( $manual ), 'The link added by hand stays.' );
 	}
 
 	public function test_once_done_the_notice_says_what_changed_until_it_is_dismissed(): void {

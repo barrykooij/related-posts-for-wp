@@ -7,6 +7,8 @@
 
 namespace LV2\WordPress\RelatedPostsForWP\Install\Jobs;
 
+use LV2\WordPress\RelatedPostsForWP\Contracts\InstallTask;
+
 /**
  * An installation that runs in the background: what was asked for, its steps and how far it got.
  */
@@ -94,17 +96,41 @@ final class Job {
 		$job->request       = $request;
 		$job->started       = time();
 		$job->last_progress = $job->started;
+		$job->replan( $tasks );
+
+		return $job;
+	}
+
+	/**
+	 * Whether the steps are those of the tasks, in their order.
+	 *
+	 * @param InstallTask[] $tasks The tasks planned now.
+	 *
+	 * @return bool
+	 */
+	public function follows( array $tasks ): bool {
+		return array_column( $this->steps, 'id' ) === array_map( static fn ( InstallTask $task ): string => $task->id(), array_values( $tasks ) );
+	}
+
+	/**
+	 * Take the steps of the tasks, from the first one. The request, and so the generation, stays.
+	 *
+	 * @param InstallTask[] $tasks The tasks.
+	 *
+	 * @return void
+	 */
+	public function replan( array $tasks ): void {
+		$this->steps   = [];
+		$this->current = 0;
 
 		foreach ( $tasks as $task ) {
-			$job->steps[] = [
+			$this->steps[] = [
 				'id'    => $task->id(),
 				'label' => $task->label(),
 				'total' => null,
 				'done'  => false,
 			];
 		}
-
-		return $job;
 	}
 
 	/**
