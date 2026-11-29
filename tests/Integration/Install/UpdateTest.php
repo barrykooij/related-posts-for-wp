@@ -324,7 +324,9 @@ final class UpdateTest extends TestCase {
 		$this->assertStringContainsString( 'notice-warning', $html );
 		$this->assertStringContainsString( 'action=' . Update::RESUME, $html );
 
-		$_REQUEST['_wpnonce'] = wp_create_nonce( Update::RESUME );
+		// The notice also shows on the result of a plugin upload, which asks for a file when it is opened again.
+		$_SERVER['HTTP_REFERER'] = admin_url( 'update.php?action=upload-plugin' );
+		$_REQUEST['_wpnonce']    = wp_create_nonce( Update::RESUME );
 		add_filter( 'wp_redirect', [ self::class, 'throw_on_redirect' ] );
 
 		try {
@@ -332,9 +334,49 @@ final class UpdateTest extends TestCase {
 			$this->fail( 'Resuming did not redirect.' );
 		} catch ( RedirectException $e ) {
 			$this->assertSame( Job::RUNNING, $this->queue->job()->status );
+			$this->assertSame( SettingsPage::url( 'setup' ), $e->getMessage(), 'Resuming shows the progress on the installer screen.' );
 		} finally {
 			remove_filter( 'wp_redirect', [ self::class, 'throw_on_redirect' ] );
-			unset( $_REQUEST['_wpnonce'] );
+			unset( $_REQUEST['_wpnonce'], $_SERVER['HTTP_REFERER'] );
+		}
+	}
+
+	/**
+	 * The pages a Dismiss link is clicked on, and where it goes back to.
+	 *
+	 * @return array<string, array{string, string}>
+	 */
+	public function dismissed_on(): array {
+		return [
+			'a screen of the admin'          => [ 'edit.php?post_type=page', 'edit.php?post_type=page' ],
+			'the result of a plugin upload'  => [ 'update.php?action=upload-plugin', 'plugins.php' ],
+			'the result of updating plugins' => [ 'update-core.php?action=do-plugin-upgrade', 'plugins.php' ],
+		];
+	}
+
+	/**
+	 * @dataProvider dismissed_on
+	 *
+	 * @param string $page     The page the link is clicked on.
+	 * @param string $expected Where it goes back to.
+	 */
+	public function test_dismissing_goes_back_to_the_page_unless_it_can_not_be_opened_again( string $page, string $expected ): void {
+		$this->act_as( 'administrator' );
+		update_option( Update::NOTICE_OPTION, 'done' );
+
+		$_SERVER['HTTP_REFERER'] = admin_url( $page );
+		$_REQUEST['_wpnonce']    = wp_create_nonce( Update::DISMISS );
+		add_filter( 'wp_redirect', [ self::class, 'throw_on_redirect' ] );
+
+		try {
+			Update::dismiss();
+			$this->fail( 'Dismissing did not redirect.' );
+		} catch ( RedirectException $e ) {
+			$this->assertSame( admin_url( $expected ), $e->getMessage() );
+			$this->assertFalse( get_option( Update::NOTICE_OPTION ) );
+		} finally {
+			remove_filter( 'wp_redirect', [ self::class, 'throw_on_redirect' ] );
+			unset( $_REQUEST['_wpnonce'], $_SERVER['HTTP_REFERER'] );
 		}
 	}
 

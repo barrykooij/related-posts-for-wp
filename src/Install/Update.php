@@ -321,7 +321,7 @@ final class Update implements Module {
 	}
 
 	/**
-	 * The Resume button: go on with a stopped update.
+	 * The Resume button: go on with a stopped update, and show its progress on the installer screen.
 	 *
 	 * @return void
 	 */
@@ -337,7 +337,9 @@ final class Update implements Module {
 			( new Queue() )->retry();
 		}
 
-		wp_safe_redirect( wp_get_referer() ? wp_get_referer() : admin_url() );
+		// The installer screen shows the progress. Going back can land on a page that can't be opened again, such as
+		// the result of a plugin upload, which then asks for a file.
+		wp_safe_redirect( SettingsPage::url( 'setup' ) );
 		exit;
 	}
 
@@ -355,8 +357,25 @@ final class Update implements Module {
 
 		delete_option( self::NOTICE_OPTION );
 
-		wp_safe_redirect( wp_get_referer() ? wp_get_referer() : admin_url() );
+		wp_safe_redirect( self::back() );
 		exit;
+	}
+
+	/**
+	 * Where a link of the notice goes back to: the page it was clicked on, unless that page is the result of an update
+	 * or an upload, which can't be opened again (the upload asks for a file); then the Plugins screen.
+	 *
+	 * @return string
+	 */
+	private static function back(): string {
+		$referer = wp_get_referer();
+		if ( false === $referer ) {
+			return admin_url();
+		}
+
+		$path = (string) wp_parse_url( $referer, PHP_URL_PATH );
+
+		return in_array( basename( $path ), [ 'update.php', 'update-core.php' ], true ) ? admin_url( 'plugins.php' ) : $referer;
 	}
 
 	/**
