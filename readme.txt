@@ -139,6 +139,7 @@ On the first request after the update, the links move to the new tables. Then ev
 * Fix: With WPML, the screen to add related posts keeps the language when it goes back to the editor, and in its cancel link, its search and its Link Post links.
 * Fix: The update of your related posts goes on when Premium is updated or activated while it runs. It stopped with "The steps of the installation changed while it ran", and resuming it stopped again.
 * Fix: Resume in the notice about the update goes to the settings screen, where it shows the progress, and Dismiss goes to the Plugins screen when the notice showed after a plugin upload or update. They went back to that page, which asked to select a file again.
+* Fix: Activating this plugin next to Premium 2.x, the first step of the update to Premium 3, leaves the related posts of Premium 2.x on the site until Premium is updated. In 3.0 they were gone in between.
 
 = 3.0.1: October 20, 2026 =
 * Security: Fixed an exposure of post titles that could be abused by users with the Contributor role or higher: linking a draft, pending, scheduled, private or trashed post of another user to a post of their own showed its title in the Related Posts meta box. The screen to add related posts now only links posts the user can read, and the meta box leaves out related posts the user can't read, also those linked before this fix.

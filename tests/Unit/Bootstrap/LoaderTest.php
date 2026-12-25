@@ -93,6 +93,19 @@ final class LoaderTest extends TestCase {
 		$this->assertFalse( function_exists( 'RP4WP' ) );
 	}
 
+	public function test_activating_it_next_to_premium_2x_leaves_the_database_alone(): void {
+		// The migrations would move the links that Premium 2.x shows.
+		define( 'RP4WP_PLUGIN_FILE', '/wp-content/plugins/related-posts-for-wp-premium/related-posts-for-wp-premium.php' );
+		Functions\expect( 'get_option' )->never();
+		Functions\expect( 'add_option' )->never();
+		Functions\expect( 'update_option' )->never();
+
+		require_once dirname( __DIR__, 3 ) . '/includes/installer-functions.php';
+		rp4wp_activate_plugin();
+
+		$this->assertFalse( defined( 'RP4WP_FREE_PLUGIN_FILE' ) );
+	}
+
 	public function test_the_premium_update_notice_links_to_the_update_wordpress_offers(): void {
 		$this->stub_premium_update_notice( (object) [ 'response' => [ 'related-posts-for-wp-premium/related-posts-for-wp-premium.php' => (object) [] ] ] );
 
