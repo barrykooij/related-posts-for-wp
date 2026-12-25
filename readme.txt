@@ -3,8 +3,8 @@ Contributors: never5, barrykooij
 Donate link: https://www.barrykooij.com/donate/
 Tags: related, inline related posts, similar posts, contextual relations, seo bounce rate, internal links
 Requires at least: 6.8
-Tested up to: 7.1
-Stable tag: 3.0.1
+Tested up to: 7.2
+Stable tag: 3.1.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 Requires PHP: 8.0
@@ -130,7 +130,7 @@ On the first request after the update, the links move to the new tables. Then ev
 
 == Changelog ==
 
-= 3.1.0: unreleased =
+= 3.1.0: December 25, 2026 =
 * Feature: Related posts are found more precisely. A word that is in a post many times, or a word of its title, no longer outweighs the other words of the post as much, so posts about the same thing find each other more often. On the collections of posts we test with, up to 5 percent more of the related posts shown are about the same topic. After the update, a background job weighs the words of every post again and links your posts again; every post keeps its related posts until it gets its new ones, and the related posts you added by hand keep their place.
 * Tweak: Related posts load with fewer database queries: their authors, images and image details are loaded at once instead of one by one, so showing ten related posts costs as many queries as showing five. On a site without a persistent object cache, five related posts with images went from 26 queries to 10.
 * Fix: When a post stops being published, the posts that showed it get a new related post again, so they keep their number of related posts. In 3.0 only a post that was linked automatically itself was handled, and its place often stayed empty.
@@ -140,6 +140,7 @@ On the first request after the update, the links move to the new tables. Then ev
 * Fix: The update of your related posts goes on when Premium is updated or activated while it runs. It stopped with "The steps of the installation changed while it ran", and resuming it stopped again.
 * Fix: Resume in the notice about the update goes to the settings screen, where it shows the progress, and Dismiss goes to the Plugins screen when the notice showed after a plugin upload or update. They went back to that page, which asked to select a file again.
 * Fix: Activating this plugin next to Premium 2.x, the first step of the update to Premium 3, leaves the related posts of Premium 2.x on the site until Premium is updated. In 3.0 they were gone in between.
+* Tweak: Tested up to WordPress 7.2.
 
 = 3.0.1: October 20, 2026 =
 * Security: Fixed an exposure of post titles that could be abused by users with the Contributor role or higher: linking a draft, pending, scheduled, private or trashed post of another user to a post of their own showed its title in the Related Posts meta box. The screen to add related posts now only links posts the user can read, and the meta box leaves out related posts the user can't read, also those linked before this fix.
