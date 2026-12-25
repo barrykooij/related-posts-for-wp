@@ -130,6 +130,9 @@ On the first request after the update, the links move to the new tables. Then ev
 
 == Changelog ==
 
+= 3.1.1: unreleased =
+* Fix: After you activate the plugin, the setup card opens on your next admin page, also when a visitor or someone who can't change the settings comes first. In 3.1.0 and before, their request used it up, and an AJAX request of a visitor was sent to the settings screen instead of getting its answer.
+
 = 3.1.0: December 25, 2026 =
 * Feature: Related posts are found more precisely. A word that is in a post many times, or a word of its title, no longer outweighs the other words of the post as much, so posts about the same thing find each other more often. On the collections of posts we test with, up to 5 percent more of the related posts shown are about the same topic. After the update, a background job weighs the words of every post again and links your posts again; every post keeps its related posts until it gets its new ones, and the related posts you added by hand keep their place.
 * Tweak: Related posts load with fewer database queries: their authors, images and image details are loaded at once instead of one by one, so showing ten related posts costs as many queries as showing five. On a site without a persistent object cache, five related posts with images went from 26 queries to 10.
