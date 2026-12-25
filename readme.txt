@@ -4,7 +4,7 @@ Donate link: https://www.barrykooij.com/donate/
 Tags: related, inline related posts, similar posts, contextual relations, seo bounce rate, internal links
 Requires at least: 6.8
 Tested up to: 7.2
-Stable tag: 3.1.0
+Stable tag: 3.1.1
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 Requires PHP: 8.0
@@ -130,7 +130,7 @@ On the first request after the update, the links move to the new tables. Then ev
 
 == Changelog ==
 
-= 3.1.1: unreleased =
+= 3.1.1: December 25, 2026 =
 * Fix: After you activate the plugin, the setup card opens on your next admin page, also when a visitor or someone who can't change the settings comes first. In 3.1.0 and before, their request used it up, and an AJAX request of a visitor was sent to the settings screen instead of getting its answer.
 
 = 3.1.0: December 25, 2026 =
