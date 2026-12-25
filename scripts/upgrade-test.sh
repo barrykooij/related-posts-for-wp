@@ -97,6 +97,12 @@ for slug in espresso-at-home latte-art growing-tomatoes mountain-huts; do
 	perl -0pi -e "s#<style type='text/css'>\\.rp4wp-related-posts ul\\{.*?</style>#<style type='text/css'>(the related posts CSS)</style>#s" "$work/before/front-$slug.html" "$work/after/front-$slug.html"
 done
 
+# The theme of WordPress 7.2 shows dates as "5 seconds ago", which differs between the two snapshots. The date itself, in
+# the datetime attribute, is still compared.
+for slug in espresso-at-home latte-art growing-tomatoes mountain-huts; do
+	perl -pi -e 's#(<time datetime="[^"]*">)[^<]*(</time>)#$1(the date)$2#g' "$work/before/front-$slug.html" "$work/after/front-$slug.html"
+done
+
 echo "== Comparing the site before and after"
 if ! diff -ru "$work/before" "$work/after" > "$work/changes.diff"; then
 	cat "$work/changes.diff"

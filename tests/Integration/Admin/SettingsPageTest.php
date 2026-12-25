@@ -241,8 +241,9 @@ final class SettingsPageTest extends TestCase {
 
 		$html = $this->render();
 
-		$this->assertStringContainsString( '<p>Section <em>intro</em>alert(1)</p>', $html );
-		$this->assertStringContainsString( '<label class="rp4wp-description" for="heading_text">Field <strong>help</strong>alert(2)</label>', $html );
+		// WordPress 7.2 removes the text of a script too, older versions only its tags.
+		$this->assertMatchesRegularExpression( '#<p>Section <em>intro</em>(alert\(1\))?</p>#', $html );
+		$this->assertMatchesRegularExpression( '#<label class="rp4wp-description" for="heading_text">Field <strong>help</strong>(alert\(2\))?</label>#', $html );
 		$this->assertStringNotContainsString( '<script>', $html );
 	}
 
