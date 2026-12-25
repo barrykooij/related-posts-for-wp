@@ -229,7 +229,8 @@ final class SettingsRestTest extends RestTestCase {
 
 		$fields = array_column( $this->request( 'GET', '/settings' )->get_data()['pages'][1]['sections'][0]['fields'], null, 'id' );
 		$this->assertSame( 'text', $fields['accent']['type'], 'A type the app does not know is a text field.' );
-		$this->assertSame( 'The colour. alert(1)<strong>Bold</strong>', $fields['accent']['description'] );
+		// WordPress 7.2 removes the text of a script too, older versions only its tags.
+		$this->assertMatchesRegularExpression( '#^The colour\. (alert\(1\))?<strong>Bold</strong>$#', $fields['accent']['description'] );
 
 		$this->request( 'PUT', '/settings/styling', [ 'values' => [ 'accent' => '#ff0000' ] ] );
 		$this->assertSame( '#ff0000', get_option( 'rp4wp' )['accent'] );
